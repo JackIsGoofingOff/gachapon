@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Party Pop! 3D Anime Gachapon Machine</title>
+
+  <!-- Tailwind CSS for responsive layout & structure -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Handwriting fonts 'Patrick Hand', 'Caveat', and 'Fredoka' -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Import Map for Three.js & OrbitControls ES Modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --party-pink: #FF4D8D;
+      --sunny-gold: #FFD166;
+      --electric-cyan: #00E5FF;
+      --confetti-purple: #9B5DE5;
+      --coral-orange: #FF7B00;
+      --cream-bg: #FFF9EC;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Patrick Hand', cursive, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #FFFDF7 0%, #FFEAF2 48%, #F3E5FF 100%);
+      transition: background 0.6s ease;
+      user-select: none;
+    }
+
+    body.night-mode {
+      background: radial-gradient(circle at 50% 32%, #261e4d 0%, #141028 55%, #0b0818 100%);
+    }
+
+    .font-caveat {
+      font-family: 'Caveat', cursive;
+    }
+
+    .font-fredoka {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .font-caveat {
+      font-family: 'Caveat', cursive;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Celebratory Banner Pill */
+    .party-title-badge {
+      background: linear-gradient(135deg, #FF4D8D 0%, #FF7B00 50%, #FFD166 100%);
+      border: 3px solid #231942;
+      box-shadow: 0 6px 0 #231942, 0 12px 24px rgba(255, 77, 141, 0.35);
+      transform: rotate(-1.5deg);
+    }
+
+    @keyframes pulseAttention {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(255, 77, 141, 0.45), 0 10px 22px rgba(15, 23, 42, 0.34); }
+    }
+
+    .pulse-attention {
+      animation: pulseAttention 0.45s ease-in-out 2;
+    }
+
+    /* =========================================================
+       LIQUID METAL UI AESTHETIC (Settings Button & Settings Modal)
+       ========================================================= */
+    @keyframes liquidSheen {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .liquid-metal-btn {
+      background: linear-gradient(
+        135deg,
+        #f8fafc 0%,
+        #cbd5e1 18%,
+        #ffffff 34%,
+        #94a3b8 52%,
+        #e2e8f0 70%,
+        #ffffff 84%,
+        #94a3b8 100%
+      );
+      background-size: 240% 240%;
+      animation: liquidSheen 6s ease infinite;
+      color: #161822;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.98),
+        inset 0 -3px 6px rgba(51, 65, 85, 0.55),
+        0 6px 16px rgba(15, 23, 42, 0.28),
+        0 0 0 1.5px rgba(71, 85, 105, 0.55);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+
+    .liquid-metal-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow:
+        inset 0 2px 6px rgba(255, 255, 255, 1),
+        inset 0 -3px 7px rgba(51, 65, 85, 0.6),
+        0 10px 22px rgba(15, 23, 42, 0.34),
+        0 0 0 1.5px rgba(100, 116, 139, 0.7);
+    }
+
+    .liquid-metal-btn:active {
+      transform: translateY(1px) scale(0.97);
+      box-shadow:
+        inset 0 3px 6px rgba(51, 65, 85, 0.65),
+        inset 0 -1px 2px rgba(255, 255, 255, 0.8),
+        0 2px 6px rgba(15, 23, 42, 0.25),
+        0 0 0 1.5px rgba(71, 85, 105, 0.65);
+    }
+
+    .liquid-metal-panel {
+      background: linear-gradient(
+        145deg,
+        #f8fafc 0%,
+        #d8e0ea 16%,
+        #ffffff 32%,
+        #b0bccb 50%,
+        #eef2f7 68%,
+        #ffffff 84%,
+        #9aa6b8 100%
+      );
+      background-size: 200% 200%;
+      animation: liquidSheen 10s ease infinite;
+      color: #141724;
+      border: 2.5px solid rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      box-shadow:
+        inset 0 3px 10px rgba(255, 255, 255, 1),
+        inset 0 -5px 14px rgba(51, 65, 85, 0.55),
+        0 24px 55px rgba(15, 23, 42, 0.45),
+        0 0 0 2px rgba(71, 85, 105, 0.5);
+    }
+
+    .liquid-metal-card {
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(226, 232, 240, 0.88) 45%,
+        rgba(255, 255, 255, 0.96) 72%,
+        rgba(203, 213, 225, 0.9) 100%
+      );
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 5px rgba(71, 85, 105, 0.35),
+        0 4px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    .liquid-metal-well {
+      background: linear-gradient(180deg, #cbd5e1 0%, #e2e8f0 35%, #f8fafc 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      border-radius: 18px;
+      box-shadow:
+        inset 0 3px 7px rgba(51, 65, 85, 0.38),
+        inset 0 -2px 4px rgba(255, 255, 255, 0.9);
+    }
+
+    .liquid-metal-input {
+      background: linear-gradient(180deg, #e2e8f0 0%, #ffffff 40%, #f1f5f9 100%);
+      color: #111827;
+      border: 1.5px solid #94a3b8;
+      border-radius: 14px;
+      box-shadow:
+        inset 0 2px 5px rgba(51, 65, 85, 0.25),
+        0 1px 0 rgba(255, 255, 255, 0.9);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .liquid-metal-input:focus {
+      border-color: #334155;
+      box-shadow:
+        inset 0 2px 5px rgba(51, 65, 85, 0.2),
+        0 0 0 3px rgba(148, 163, 184, 0.45);
+    }
+
+    /* Custom Scrollbar inside Liquid Metal Drawer */
+    .liquid-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .liquid-scroll::-webkit-scrollbar-track {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    .liquid-scroll::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #f8fafc, #94a3b8, #cbd5e1);
+      border-radius: 999px;
+      border: 1px solid #64748b;
+    }
+
+    /* Celebration Reward Popup Card */
+    @keyframes popScaleIn {
+      0% { transform: scale(0.55) rotate(-5deg); opacity: 0; }
+      70% { transform: scale(1.04) rotate(1.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .reward-modal-card {
+      animation: popScaleIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      background: linear-gradient(165deg, #FFFDF9 0%, #FFF3D6 55%, #FFE4F0 100%);
+      border: 4px solid #231942;
+      box-shadow: 0 10px 0 #231942, 0 24px 48px rgba(35, 25, 66, 0.35);
+    }
+
+    body.night-mode .reward-modal-card {
+      background: linear-gradient(165deg, #251f47 0%, #1b1636 58%, #2c1b47 100%);
+      border-color: #FFD166;
+      box-shadow: 0 10px 0 #090614, 0 24px 55px rgba(0, 229, 255, 0.25);
+    }
+
+    body.night-mode .reward-message-box {
+      background: rgba(15, 12, 34, 0.85);
+      border-color: #00E5FF;
+    }
+
+    body.night-mode #reward-message-text {
+      color: #FFFDF7;
+    }
+
+    .party-cta-btn {
+      background: linear-gradient(135deg, #FF4D8D 0%, #FF7B00 100%);
+      border: 3px solid #231942;
+      box-shadow: 0 5px 0 #231942;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .party-cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #231942;
+    }
+
+    .party-cta-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #231942;
+    }
+
+    /* Progress bar during 3-second draw */
+    .draw-progress-bar {
+      transition: width 0.08s linear;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top HUD Overlay -->
+  <header class="fixed top-0 left-0 right-0 z-20 pointer-events-none flex items-start justify-between p-3 sm:p-5 gap-3">
+    <!-- Left: Minimal Celebratory Title Badge -->
+    <div class="pointer-events-auto flex flex-col gap-1.5">
+      <div class="party-title-badge px-4 py-2 sm:px-5 sm:py-2.5 rounded-3xl flex items-center gap-2.5">
+        <span class="text-2xl sm:text-3xl leading-none" aria-hidden="true">🎉</span>
+        <h1 class="font-caveat text-2xl sm:text-3xl font-bold text-white tracking-wide drop-shadow-[0_2px_0_rgba(35,25,66,0.95)] leading-none">
+          Party Pop! Gachapon
+        </h1>
+      </div>
+
+      <!-- Capsule Counter Pill -->
+      <div class="self-start bg-white/90 backdrop-blur-sm border-2 border-[#231942] rounded-full px-3.5 py-1 shadow-[0_3px_0_#231942] flex items-center gap-2 text-sm sm:text-base text-[#231942]">
+        <span class="inline-block w-3 h-3 rounded-full bg-[#FF4D8D] border border-[#231942]"></span>
+        <span id="capsule-count-label" class="font-bold">8 Capsules Ready</span>
+      </div>
+    </div>
+
+    <!-- Right: Sound Toggle + Day/Night Circle Toggle + Liquid Metal Settings Button -->
+    <div class="pointer-events-auto flex items-center gap-2 sm:gap-3">
+      <!-- Mute/Unmute Toggle -->
+      <button
+        id="sound-toggle-btn"
+        type="button"
+        title="Toggle Party Sound Effects"
+        aria-label="Toggle Sound"
+        class="liquid-metal-btn w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer"
+      >
+        <svg id="sound-icon-on" class="w-5 h-5 sm:w-6 sm:h-6 text-slate-900" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+        </svg>
+        <svg id="sound-icon-off" class="w-5 h-5 sm:w-6 sm:h-6 text-slate-900 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+        </svg>
+      </button>
+
+      <!-- Circular Day / Night Theme Toggle (Immediately left of Settings) -->
+      <button
+        id="theme-toggle-btn"
+        type="button"
+        title="Toggle Day / Night Theme"
+        aria-label="Toggle Day / Night Theme"
+        class="liquid-metal-btn w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center cursor-pointer"
+      >
+        <!-- Sun Icon (Shown in Day Mode) -->
+        <svg id="theme-icon-sun" class="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.25" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+        </svg>
+        <!-- Moon Icon (Shown in Night Mode) -->
+        <svg id="theme-icon-moon" class="w-5 h-5 sm:w-6 sm:h-6 text-indigo-900 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" fill="currentColor" fill-opacity="0.2" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+        </svg>
+      </button>
+
+      <!-- Top-Right Liquid Metal Settings Button -->
+      <button
+        id="open-settings-btn"
+        type="button"
+        class="liquid-metal-btn px-4 py-2.5 sm:px-5 sm:py-3 rounded-full flex items-center gap-2 cursor-pointer text-base sm:text-lg font-bold tracking-wide"
+      >
+        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-slate-900 transition-transform duration-300 group-hover:rotate-45" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Capsule Lab</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom 3-Second Draw Progress HUD (Minimal Rainbow Bar Only) -->
+  <footer class="fixed bottom-6 left-0 right-0 z-20 pointer-events-none flex items-center justify-center px-4">
+    <div id="drawing-status-pill" class="hidden w-full max-w-xs sm:max-w-sm h-5 bg-white/95 border-3 border-[#231942] rounded-full p-0.5 shadow-[0_5px_0_#231942] overflow-hidden">
+      <div
+        id="draw-progress-fill"
+        class="draw-progress-bar h-full w-0 rounded-full"
+        style="background: linear-gradient(90deg, #FF4D8D 0%, #FF7B00 22%, #FFD166 45%, #2EC4B6 68%, #00E5FF 84%, #9B5DE5 100%);"
+      ></div>
+    </div>
+  </footer>
+
+  <!-- Toast / Inline Message Banner (Replaces alert) -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="bg-[#231942] text-white border-2 border-[#FFD166] px-5 py-2 rounded-full shadow-lg text-base sm:text-lg flex items-center gap-2">
+      <span>🎈</span>
+      <span id="toast-text">Notification</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       CELEBRATION CAPSULE POPUP MODAL (Minimal: Capsule, Message, Spin Again)
+       ========================================================= -->
+  <div id="reward-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-[#231942]/50 backdrop-blur-sm">
+    <div class="reward-modal-card relative w-full max-w-md rounded-3xl p-6 sm:p-8 text-center flex flex-col items-center gap-3">
+      <!-- Dynamic SVG Illustration of Opened Capsule in Exact Color -->
+      <div id="reward-capsule-illustration" class="w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center">
+        <!-- Injected dynamically via JS -->
+      </div>
+
+      <!-- Attached Message Rendered Prominently in Handwriting Font -->
+      <div class="reward-message-box w-full bg-white/90 border-3 border-[#231942] rounded-2xl p-4 sm:p-5 shadow-inner">
+        <p id="reward-message-text" class="font-caveat text-3xl sm:text-4xl font-bold text-[#231942] leading-snug break-words">
+          You are the life of the party!
+        </p>
+      </div>
+
+      <button
+        id="collect-reward-btn"
+        type="button"
+        class="party-cta-btn mt-1 w-full py-3.5 px-6 rounded-2xl text-white text-xl sm:text-2xl font-bold tracking-wide cursor-pointer flex items-center justify-center"
+      >
+        Spin Again
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       LIQUID METAL SETTINGS DRAWER / MODAL
+       ========================================================= -->
+  <div id="settings-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/50 backdrop-blur-sm">
+    <div class="liquid-metal-panel w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Liquid Metal Header -->
+      <div class="px-5 py-4 sm:px-7 sm:py-5 border-b border-slate-400/60 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl liquid-metal-card flex items-center justify-center text-xl">
+            ⚙️
+          </div>
+          <h2 class="font-caveat text-3xl sm:text-4xl font-bold text-slate-900 leading-none drop-shadow-[0_1px_0_rgba(255,255,255,0.95)]">
+            Capsule Lab
+          </h2>
+        </div>
+
+        <button
+          id="close-settings-btn"
+          type="button"
+          aria-label="Close Settings"
+          class="liquid-metal-btn w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold text-slate-900 cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-4 sm:p-6 overflow-y-auto liquid-scroll flex-1 flex flex-col gap-5">
+        <!-- Add / Edit Capsule Form Card -->
+        <div class="liquid-metal-card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 id="form-mode-title" class="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
+              <span>Add New Capsule</span>
+            </h3>
+            <button
+              id="cancel-edit-btn"
+              type="button"
+              class="hidden liquid-metal-btn px-3 py-1 rounded-full text-sm font-bold text-slate-800 cursor-pointer"
+            >
+              Cancel Edit
+            </button>
+          </div>
+
+          <!-- 10 Celebratory Colors Picker -->
+          <div class="mb-3">
+            <label class="block text-sm sm:text-base font-bold text-slate-800 mb-2">
+              1. Pick Capsule Shell Color (<span id="selected-color-label" class="text-slate-950 underline">Party Pink</span>)
+            </label>
+            <div id="color-swatch-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2">
+              <!-- 10 color swatches populated by JS -->
+            </div>
+          </div>
+
+          <!-- Message Input -->
+          <div class="mb-4">
+            <label for="capsule-message-input" class="block text-sm sm:text-base font-bold text-slate-800 mb-1.5">
+              2. Write Secret Party Message
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="capsule-message-input"
+                type="text"
+                maxlength="120"
+                placeholder="e.g., Free Birthday Cake Slice! 🎂"
+                class="liquid-metal-input flex-1 px-4 py-2.5 text-lg text-slate-900 placeholder-slate-500"
+              />
+              <button
+                id="save-capsule-btn"
+                type="button"
+                class="liquid-metal-btn px-6 py-2.5 rounded-2xl text-lg font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+              >
+                Add New Capsule
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Add Massive Data Input Card -->
+        <div class="liquid-metal-card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xl sm:text-2xl font-bold text-slate-900">
+              Bulk Add
+            </h3>
+            <span class="text-xs sm:text-sm font-bold text-slate-700">
+              Format: message, color_index (1–10)
+            </span>
+          </div>
+
+          <!-- Compact Horizontal Numbered Color Reference (1 to 10) -->
+          <div id="bulk-color-legend" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 mb-3">
+            <!-- Populated dynamically with 1..10 numbered swatches -->
+          </div>
+
+          <textarea
+            id="bulk-capsule-input"
+            rows="3"
+            placeholder="message one, 1, message two, 5, message three, 3"
+            class="liquid-metal-input w-full px-3.5 py-2.5 text-base sm:text-lg text-slate-900 placeholder-slate-500 resize-y mb-2.5"
+          ></textarea>
+
+          <div class="flex items-center justify-between gap-3">
+            <p id="bulk-feedback-text" class="text-xs sm:text-sm font-bold text-rose-700 min-h-[1.25rem]"></p>
+            <button
+              id="bulk-add-btn"
+              type="button"
+              class="liquid-metal-btn px-5 py-2 rounded-2xl text-base sm:text-lg font-bold text-slate-950 cursor-pointer whitespace-nowrap"
+            >
+              Bulk Add Capsules
+            </button>
+          </div>
+        </div>
+
+        <!-- Existing Capsules List -->
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xl sm:text-2xl font-bold text-slate-900">
+              Capsules Inside Pool
+            </h3>
+            <button
+              id="reset-defaults-btn"
+              type="button"
+              class="liquid-metal-btn px-3.5 py-1.5 rounded-full text-sm font-bold text-slate-800 cursor-pointer"
+            >
+              ↺ Reset Pool
+            </button>
+          </div>
+
+          <div id="capsule-list-container" class="liquid-metal-well p-3 flex flex-col gap-2.5 max-h-[290px] overflow-y-auto liquid-scroll">
+            <!-- Capsule rows injected dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Liquid Metal Footer -->
+      <div class="px-5 py-3.5 sm:px-7 border-t border-slate-400/60 flex items-center justify-end bg-white/30">
+        <button
+          id="done-settings-btn"
+          type="button"
+          class="liquid-metal-btn px-6 py-2 rounded-full text-base sm:text-lg font-bold text-slate-950 cursor-pointer"
+        >
+          Done ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APPLICATION MODULE (Three.js + Web Audio + State)
+       ========================================================= -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ---------------------------------------------------------
+    // 1. CONSTANTS & CELEBRATION PALETTE (10 Colors)
+    // ---------------------------------------------------------
+    const PARTY_COLORS = [
+      { id: 'party-pink',      name: 'Party Pink',      hex: '#FF4D8D' },
+      { id: 'sunny-gold',      name: 'Sunny Gold',      hex: '#FFD166' },
+      { id: 'electric-cyan',   name: 'Electric Cyan',   hex: '#00E5FF' },
+      { id: 'confetti-purple', name: 'Confetti Purple', hex: '#9B5DE5' },
+      { id: 'tangerine-pop',   name: 'Tangerine Pop',   hex: '#FF7B00' },
+      { id: 'mint-fizz',       name: 'Mint Fizz',       hex: '#2EC4B6' },
+      { id: 'berry-magenta',   name: 'Berry Magenta',   hex: '#F15BB5' },
+      { id: 'sky-blue',        name: 'Sky Blue',        hex: '#3A86FF' },
+      { id: 'lime-spark',      name: 'Lime Spark',      hex: '#8AC926' },
+      { id: 'ruby-red',        name: 'Ruby Red',        hex: '#EF233C' }
+    ];
+
+    const DEFAULT_CAPSULES = [
+      { id: 'cap-1', color: '#FF4D8D', message: '🎂 VIP Slice of Celebration Cake!' },
+      { id: 'cap-2', color: '#FFD166', message: '🌟 Golden Star: Make a Wish Right Now!' },
+      { id: 'cap-3', color: '#00E5FF', message: '🎶 DJ Pass: Pick the Next Party Song!' },
+      { id: 'cap-4', color: '#9B5DE5', message: '🎊 Confetti Shower & Big Cheers for You!' },
+      { id: 'cap-5', color: '#FF7B00', message: '🍹 Tropical Party Mocktail Voucher!' },
+      { id: 'cap-6', color: '#2EC4B6', message: '💃 Dance Floor Challenge: Strike a Pose!' },
+      { id: 'cap-7', color: '#F15BB5', message: '📸 Group Selfie Time with Everyone!' },
+      { id: 'cap-8', color: '#3A86FF', message: '🎁 Mystery Party Favor Unlocked!' }
+    ];
+
+    const STORAGE_KEY = 'party_pop_gachapon_capsules_v1';
+    const COOKIE_POOL_COUNT_KEY = 'gacha_pool_count';
+    const COOKIE_POOL_PREFIX = 'gacha_pool_';
+    const COOKIE_THEME_KEY = 'gacha_theme';
+    const COOKIE_MAX_AGE = 31536000; // 1 year
+    const COOKIE_CHUNK_SIZE = 3200; // Safe chunk size under 4KB cookie limit
+
+    // ---------------------------------------------------------
+    // 2. BROWSER COOKIE PERSISTENCE & CRASH RECOVERY MANAGER
+    // ---------------------------------------------------------
+    function setCookieRaw(name, value, maxAge = COOKIE_MAX_AGE) {
+      document.cookie = `${name}=${encodeURIComponent(value)}; path=/; SameSite=Lax; max-age=${maxAge}`;
+    }
+
+    function getCookieRaw(name) {
+      const prefix = `${name}=`;
+      const parts = document.cookie.split(';');
+      for (let i = 0; i < parts.length; i++) {
+        const item = parts[i].trim();
+        if (item.startsWith(prefix)) {
+          try {
+            return decodeURIComponent(item.substring(prefix.length));
+          } catch (e) {
+            return null;
+          }
+        }
+      }
+      return null;
+    }
+
+    function deleteCookieRaw(name) {
+      document.cookie = `${name}=; path=/; SameSite=Lax; max-age=0`;
+    }
+
+    function saveThemeToCookie(themeMode) {
+      setCookieRaw(COOKIE_THEME_KEY, themeMode, COOKIE_MAX_AGE);
+      try {
+        localStorage.setItem(COOKIE_THEME_KEY, themeMode);
+      } catch (e) {}
+    }
+
+    function loadThemeFromCookie() {
+      const cookieVal = getCookieRaw(COOKIE_THEME_KEY);
+      if (cookieVal === 'night' || cookieVal === 'day') return cookieVal;
+      try {
+        const lsVal = localStorage.getItem(COOKIE_THEME_KEY);
+        if (lsVal === 'night' || lsVal === 'day') return lsVal;
+      } catch (e) {}
+      return 'day';
+    }
+
+    function saveCapsulesToCookie(capsuleList) {
+      const serialized = JSON.stringify(capsuleList);
+      const prevCount = parseInt(getCookieRaw(COOKIE_POOL_COUNT_KEY) || '0', 10);
+
+      // Split JSON string into safe chunks so large bulk lists never hit 4KB cookie truncation
+      const chunks = [];
+      for (let i = 0; i < serialized.length; i += COOKIE_CHUNK_SIZE) {
+        chunks.push(serialized.slice(i, i + COOKIE_CHUNK_SIZE));
+      }
+
+      setCookieRaw(COOKIE_POOL_COUNT_KEY, String(chunks.length), COOKIE_MAX_AGE);
+      chunks.forEach((chunk, idx) => {
+        setCookieRaw(`${COOKIE_POOL_PREFIX}${idx}`, chunk, COOKIE_MAX_AGE);
+      });
+
+      // Clean up any stale trailing chunk cookies if pool shrank
+      for (let j = chunks.length; j < prevCount; j++) {
+        deleteCookieRaw(`${COOKIE_POOL_PREFIX}${j}`);
+      }
+
+      // Sync with localStorage fallback
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+      } catch (e) {
+        console.warn('Could not sync capsules to localStorage:', e);
+      }
+    }
+
+    function loadCapsulesFromCookie() {
+      const countStr = getCookieRaw(COOKIE_POOL_COUNT_KEY);
+      if (countStr !== null) {
+        const count = parseInt(countStr, 10);
+        if (!Number.isNaN(count) && count >= 0) {
+          if (count === 0) return [];
+          let combined = '';
+          let intact = true;
+          for (let i = 0; i < count; i++) {
+            const part = getCookieRaw(`${COOKIE_POOL_PREFIX}${i}`);
+            if (part === null) {
+              intact = false;
+              break;
+            }
+            combined += part;
+          }
+          if (intact && combined) {
+            try {
+              const parsed = JSON.parse(combined);
+              if (Array.isArray(parsed)) {
+                return parsed;
+              }
+            } catch (e) {
+              console.warn('Cookie JSON parse error, falling back:', e);
+            }
+          }
+        }
+      }
+
+      // Fallback to localStorage if cookies were not yet populated
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read capsules from localStorage:', e);
+      }
+
+      // First-time visit default set
+      const initial = DEFAULT_CAPSULES.map(c => ({ ...c }));
+      saveCapsulesToCookie(initial);
+      return initial;
+    }
+
+    // ---------------------------------------------------------
+    // 3. PROCEDURAL WEB AUDIO SOUND ENGINE (Zero External URLs)
+    // ---------------------------------------------------------
+    class PartySoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playClick(pitch = 520) {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 0.45, now + 0.055);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      playTumblePop(index = 0) {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const freqs = [587.33, 659.25, 783.99, 880, 1046.5];
+        const freq = freqs[index % freqs.length];
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.09);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+
+      playDropChute() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.35);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      playCelebrationFanfare() {
+        if (this.muted) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((freq, idx) => {
+          const start = this.ctx.currentTime + idx * 0.065;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.18, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.48);
+        });
+      }
+    }
+
+    const sfx = new PartySoundFX();
+
+    // ---------------------------------------------------------
+    // 4. STATE MANAGEMENT
+    // ---------------------------------------------------------
+    let capsules = loadCapsulesFromCookie();
+    let currentTheme = loadThemeFromCookie();
+    let selectedSwatchColor = PARTY_COLORS[0].hex;
+    let editingCapsuleId = null;
+
+    function saveCapsules() {
+      saveCapsulesToCookie(capsules);
+      updateCapsuleCounterUI();
+      rebuildGlobeCapsules();
+    }
+
+    function getColorName(hex) {
+      const found = PARTY_COLORS.find(c => c.hex.toLowerCase() === hex.toLowerCase());
+      return found ? found.name : 'Party Capsule';
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      textEl.textContent = message;
+      banner.classList.remove('opacity-0', '-translate-y-2');
+      banner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(banner._hideTimer);
+      banner._hideTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-2');
+      }, 2500);
+    }
+
+    // ---------------------------------------------------------
+    // 5. THREE.JS ANIME 3D SCENE SETUP
+    // ---------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    // Soft celebratory gradient fog (updates dynamically with Day / Night mode)
+    const dayFogColor = new THREE.Color(0xffeef6);
+    const nightFogColor = new THREE.Color(0x141028);
+    scene.fog = new THREE.FogExp2(currentTheme === 'night' ? 0x141028 : 0xffeef6, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 2.7, 9.8);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 1.9, 0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 5.2;
+    controls.maxDistance = 15.5;
+    controls.maxPolarAngle = Math.PI * 0.56;
+    controls.minPolarAngle = Math.PI * 0.18;
+
+    // ---------------------------------------------------------
+    // 5. ANIME TOON SHADING & INVERTED-HULL OUTLINE HELPERS
+    // ---------------------------------------------------------
+    function createAnimeToonGradient() {
+      const colors = new Uint8Array([
+        130, 130, 145, 255,
+        215, 215, 225, 255,
+        255, 255, 255, 255
+      ]);
+      const tex = new THREE.DataTexture(colors, 3, 1, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const toonGradientMap = createAnimeToonGradient();
+    const outlineMaterial = new THREE.MeshBasicMaterial({
+      color: 0x231942,
+      side: THREE.BackSide
+    });
+
+    function createToonMaterial(hexColor, emissiveHex = 0x000000, emissiveIntensity = 0) {
+      return new THREE.MeshToonMaterial({
+        color: hexColor,
+        gradientMap: toonGradientMap,
+        emissive: emissiveHex,
+        emissiveIntensity
+      });
+    }
+
+    // Attaches a crisp anime ink outline mesh around a given mesh
+    function addAnimeOutline(mesh, thickness = 1.045) {
+      const outlineMesh = new THREE.Mesh(mesh.geometry, outlineMaterial);
+      outlineMesh.scale.setScalar(thickness);
+      mesh.add(outlineMesh);
+      return outlineMesh;
+    }
+
+    // Lighting for vibrant anime look
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xffd6e7, 1.05);
+    hemiLight.position.set(0, 12, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.55);
+    keyLight.position.set(5.5, 9.5, 7.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x00e5ff, 0.85);
+    rimLight.position.set(-6, 6, -5);
+    scene.add(rimLight);
+
+    const warmBounceLight = new THREE.PointLight(0xff4d8d, 0.9, 14);
+    warmBounceLight.position.set(0, 1.2, 4.2);
+    scene.add(warmBounceLight);
+
+    // Night-mode accent glow light
+    const nightTwilightLight = new THREE.PointLight(0x9b5de5, 0, 18);
+    nightTwilightLight.position.set(-3.5, 4.5, 3.5);
+    scene.add(nightTwilightLight);
+
+    // ---------------------------------------------------------
+    // 6. BUILD 3D ANIME CAPSULE MACHINE
+    // ---------------------------------------------------------
+    const machineGroup = new THREE.Group();
+    scene.add(machineGroup);
+
+    // Festive Pedestal Floor Disc
+    const floorDiscGeo = new THREE.CylinderGeometry(4.4, 4.6, 0.24, 48);
+    const floorDiscMat = createToonMaterial('#FFFDF7');
+    const floorDisc = new THREE.Mesh(floorDiscGeo, floorDiscMat);
+    floorDisc.position.y = -0.12;
+    floorDisc.receiveShadow = true;
+    addAnimeOutline(floorDisc, 1.015);
+    machineGroup.add(floorDisc);
+
+    // Decorative Party Ring on Floor
+    const floorRingGeo = new THREE.TorusGeometry(4.15, 0.07, 12, 64);
+    const floorRingMat = createToonMaterial('#FFD166');
+    const floorRing = new THREE.Mesh(floorRingGeo, floorRingMat);
+    floorRing.rotation.x = Math.PI / 2;
+    floorRing.position.y = 0.02;
+    machineGroup.add(floorRing);
+
+    // Lower Machine Cabinet Body (Party Pink)
+    const baseHeight = 2.25;
+    const baseRadius = 1.65;
+    const baseGeo = new THREE.CylinderGeometry(baseRadius * 0.95, baseRadius * 1.05, baseHeight, 36);
+    const baseMat = createToonMaterial('#FF4D8D');
+    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+    baseMesh.position.y = baseHeight / 2;
+    baseMesh.castShadow = true;
+    baseMesh.receiveShadow = true;
+    addAnimeOutline(baseMesh, 1.025);
+    machineGroup.add(baseMesh);
+
+    // Gold Trim Collars (Bottom, Middle, Top of Globe)
+    const goldMat = createToonMaterial('#FFD166', 0xffaa00, 0.12);
+    const cyanMat = createToonMaterial('#00E5FF');
+    const purpleMat = createToonMaterial('#9B5DE5');
+    const creamMat = createToonMaterial('#FFFDF7');
+
+    function createCollar(yPos, radius, tube = 0.12, mat = goldMat) {
+      const geo = new THREE.TorusGeometry(radius, tube, 16, 48);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = Math.PI / 2;
+      mesh.position.y = yPos;
+      addAnimeOutline(mesh, 1.035);
+      machineGroup.add(mesh);
+      return mesh;
+    }
+
+    createCollar(0.12, baseRadius * 1.04, 0.13, goldMat);
+    createCollar(baseHeight, baseRadius * 0.97, 0.14, goldMat);
+
+    // Cute Anime Party Banner Decal Plate on Upper Front of Base
+    function createBannerTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+
+      // Rounded festive pill background
+      ctx.fillStyle = '#FFFDF7';
+      ctx.beginPath();
+      ctx.roundRect(12, 12, 488, 136, 42);
+      ctx.fill();
+
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#231942';
+      ctx.stroke();
+
+      // Inner magenta ribbon
+      ctx.fillStyle = '#FFD166';
+      ctx.beginPath();
+      ctx.roundRect(26, 26, 460, 108, 30);
+      ctx.fill();
+
+      ctx.fillStyle = '#231942';
+      ctx.font = 'bold 54px "Patrick Hand", cursive, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('★ PARTY POP! ★', 256, 82);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const bannerGeo = new THREE.CylinderGeometry(baseRadius * 0.99, baseRadius * 0.99, 0.46, 32, 1, true, -Math.PI * 0.28, Math.PI * 0.56);
+    const bannerMat = new THREE.MeshBasicMaterial({ map: createBannerTexture(), side: THREE.DoubleSide });
+    const bannerMesh = new THREE.Mesh(bannerGeo, bannerMat);
+    bannerMesh.position.y = 1.94;
+    machineGroup.add(bannerMesh);
+
+    // ---------------------------------------------------------
+    // 7. INTERACTIVE 3D SPINNING WHEEL / CRANK ASSEMBLY
+    // ---------------------------------------------------------
+    const crankAssembly = new THREE.Group();
+    crankAssembly.position.set(0, 1.28, baseRadius * 0.98);
+    machineGroup.add(crankAssembly);
+
+    // Backplate Escutcheon
+    const plateGeo = new THREE.CylinderGeometry(0.56, 0.6, 0.14, 32);
+    const plateMesh = new THREE.Mesh(plateGeo, creamMat);
+    plateMesh.rotation.x = Math.PI / 2;
+    addAnimeOutline(plateMesh, 1.04);
+    crankAssembly.add(plateMesh);
+
+    // Inner Cyan Ring
+    const innerRingGeo = new THREE.TorusGeometry(0.46, 0.055, 12, 32);
+    const innerRingMesh = new THREE.Mesh(innerRingGeo, cyanMat);
+    innerRingMesh.position.z = 0.07;
+    crankAssembly.add(innerRingMesh);
+
+    // Rotating Wheel Group (Player drags or clicks this!)
+    const spinningWheelGroup = new THREE.Group();
+    spinningWheelGroup.position.z = 0.14;
+    crankAssembly.add(spinningWheelGroup);
+
+    // Central Hub
+    const hubGeo = new THREE.CylinderGeometry(0.24, 0.28, 0.18, 24);
+    const hubMesh = new THREE.Mesh(hubGeo, goldMat);
+    hubMesh.rotation.x = Math.PI / 2;
+    addAnimeOutline(hubMesh, 1.05);
+    spinningWheelGroup.add(hubMesh);
+
+    // Ergonomic Crank Bar Handle
+    const barGeo = new THREE.BoxGeometry(0.92, 0.2, 0.16);
+    const barMesh = new THREE.Mesh(barGeo, creamMat);
+    barMesh.position.z = 0.08;
+    addAnimeOutline(barMesh, 1.04);
+    spinningWheelGroup.add(barMesh);
+
+    // Cute Star Knob Tips on Crank Handle
+    const tipGeo = new THREE.SphereGeometry(0.14, 16, 16);
+    const leftTip = new THREE.Mesh(tipGeo, cyanMat);
+    leftTip.position.set(-0.44, 0, 0.1);
+    addAnimeOutline(leftTip, 1.06);
+    spinningWheelGroup.add(leftTip);
+
+    const rightTip = new THREE.Mesh(tipGeo, purpleMat);
+    rightTip.position.set(0.44, 0, 0.1);
+    addAnimeOutline(rightTip, 1.06);
+    spinningWheelGroup.add(rightTip);
+
+    // Invisible larger hit sphere for super smooth mobile/desktop click & drag
+    const wheelHitGeo = new THREE.SphereGeometry(0.78, 16, 16);
+    const wheelHitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const wheelHitCollider = new THREE.Mesh(wheelHitGeo, wheelHitMat);
+    wheelHitCollider.position.z = 0.12;
+    spinningWheelGroup.add(wheelHitCollider);
+
+    // ---------------------------------------------------------
+    // 8. DISPENSER CHUTE, SWINGING FLAP & CATCH TRAY
+    // ---------------------------------------------------------
+    const chuteGroup = new THREE.Group();
+    chuteGroup.position.set(0, 0.42, baseRadius * 0.94);
+    machineGroup.add(chuteGroup);
+
+    // Chute Frame
+    const chuteFrameGeo = new THREE.BoxGeometry(0.86, 0.68, 0.34);
+    const chuteFrameMesh = new THREE.Mesh(chuteFrameGeo, purpleMat);
+    addAnimeOutline(chuteFrameMesh, 1.04);
+    chuteGroup.add(chuteFrameMesh);
+
+    // Dark Interior Recess
+    const recessGeo = new THREE.BoxGeometry(0.66, 0.5, 0.28);
+    const recessMat = new THREE.MeshBasicMaterial({ color: 0x1a1033 });
+    const recessMesh = new THREE.Mesh(recessGeo, recessMat);
+    recessMesh.position.z = 0.06;
+    chuteGroup.add(recessMesh);
+
+    // Swinging Translucent Flap Door (Hinged at top!)
+    const flapPivot = new THREE.Group();
+    flapPivot.position.set(0, 0.24, 0.18);
+    chuteGroup.add(flapPivot);
+
+    const flapGeo = new THREE.BoxGeometry(0.64, 0.46, 0.04);
+    const flapMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.65,
+      roughness: 0.15,
+      metalness: 0.05
+    });
+    const flapMesh = new THREE.Mesh(flapGeo, flapMat);
+    flapMesh.position.set(0, -0.23, 0);
+    addAnimeOutline(flapMesh, 1.04);
+    flapPivot.add(flapMesh);
+
+    // Front Catch Tray Lip so dispensed capsule rests neatly
+    const trayGeo = new THREE.CylinderGeometry(0.62, 0.54, 0.14, 24, 1, false, -Math.PI * 0.5, Math.PI);
+    const trayMesh = new THREE.Mesh(trayGeo, goldMat);
+    trayMesh.position.set(0, -0.34, 0.28);
+    addAnimeOutline(trayMesh, 1.04);
+    chuteGroup.add(trayMesh);
+
+    // ---------------------------------------------------------
+    // 9. CLEAR GLOSSY DISPLAY GLOBE & PARTY TOP CAP
+    // ---------------------------------------------------------
+    const globeCenterY = 3.55;
+    const globeRadius = 1.68;
+
+    // Glossy Acrylic Globe (Rendered slightly larger & double-sided specular)
+    const globeGeo = new THREE.SphereGeometry(globeRadius, 48, 36);
+    const globeMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.24,
+      roughness: 0.06,
+      metalness: 0.02,
+      ior: 1.45,
+      reflectivity: 0.9,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      depthWrite: false
+    });
+    const globeMesh = new THREE.Mesh(globeGeo, globeMat);
+    globeMesh.position.y = globeCenterY;
+    addAnimeOutline(globeMesh, 1.018);
+    machineGroup.add(globeMesh);
+
+    // Top Festive Dome Lid (Electric Cyan + Gold Trim + Crown Star)
+    const lidY = globeCenterY + globeRadius * 0.78;
+    createCollar(lidY, globeRadius * 0.68, 0.12, goldMat);
+
+    const lidCapGeo = new THREE.SphereGeometry(globeRadius * 0.68, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.45);
+    const lidCapMesh = new THREE.Mesh(lidCapGeo, cyanMat);
+    lidCapMesh.position.y = lidY - 0.12;
+    addAnimeOutline(lidCapMesh, 1.03);
+    machineGroup.add(lidCapMesh);
+
+    // Top Finial Star Ornament
+    function createStarMesh(radius = 0.34, depth = 0.12, mat = goldMat) {
+      const shape = new THREE.Shape();
+      const spikes = 5;
+      const outerR = radius;
+      const innerR = radius * 0.46;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const angle = (i * Math.PI) / spikes - Math.PI / 2;
+        const x = Math.cos(angle) * r;
+        const y = Math.sin(angle) * r;
+        if (i === 0) shape.moveTo(x, y);
+        else shape.lineTo(x, y);
+      }
+      shape.closePath();
+
+      const extrudeSettings = {
+        depth,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.03,
+        bevelThickness: 0.03
+      };
+      const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+      geo.center();
+      const mesh = new THREE.Mesh(geo, mat);
+      addAnimeOutline(mesh, 1.06);
+      return mesh;
+    }
+
+    const crownStar = createStarMesh(0.38, 0.12, goldMat);
+    crownStar.position.y = lidY + 0.86;
+    machineGroup.add(crownStar);
+
+    // ---------------------------------------------------------
+    // 10. TWO-TONE 3D CAPSULE TOY BUILDER & GLOBE POOL
+    // ---------------------------------------------------------
+    function createCapsuleMesh(hexColor, radius = 0.27) {
+      const group = new THREE.Group();
+
+      // Top Clear Translucent Dome Half
+      const topGeo = new THREE.SphereGeometry(radius, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      const topMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.58,
+        roughness: 0.1,
+        clearcoat: 1.0
+      });
+      const topHalf = new THREE.Mesh(topGeo, topMat);
+      topHalf.name = 'topHalf';
+      addAnimeOutline(topHalf, 1.045);
+      group.add(topHalf);
+
+      // Cute mini star/prize inside the clear top half!
+      const innerPrizeGeo = new THREE.OctahedronGeometry(radius * 0.36, 0);
+      const innerPrizeMat = createToonMaterial('#FFD166', 0xffaa00, 0.25);
+      const innerPrize = new THREE.Mesh(innerPrizeGeo, innerPrizeMat);
+      innerPrize.position.y = radius * 0.32;
+      group.add(innerPrize);
+
+      // Bottom Colored Toon Half
+      const botGeo = new THREE.SphereGeometry(radius, 24, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5);
+      const botMat = createToonMaterial(hexColor);
+      const botHalf = new THREE.Mesh(botGeo, botMat);
+      botHalf.name = 'botHalf';
+      addAnimeOutline(botHalf, 1.045);
+      group.add(botHalf);
+
+      // Equator Seam Ring
+      const seamGeo = new THREE.TorusGeometry(radius * 1.005, radius * 0.055, 10, 28);
+      const seamMat = createToonMaterial('#FFFDF7');
+      const seamMesh = new THREE.Mesh(seamGeo, seamMat);
+      seamMesh.rotation.x = Math.PI / 2;
+      seamMesh.name = 'seamRing';
+      group.add(seamMesh);
+
+      return group;
+    }
+
+    const globeCapsulesGroup = new THREE.Group();
+    globeCapsulesGroup.position.y = globeCenterY;
+    machineGroup.add(globeCapsulesGroup);
+
+    let globeCapsuleItems = [];
+
+    function rebuildGlobeCapsules() {
+      while (globeCapsulesGroup.children.length > 0) {
+        globeCapsulesGroup.remove(globeCapsulesGroup.children[0]);
+      }
+      globeCapsuleItems = [];
+
+      if (capsules.length === 0) return;
+
+      // Render exact 1-to-1 3D capsules matching the remaining pool
+      const visualCount = capsules.length;
+      const capRadius = 0.27;
+      const maxR = globeRadius - capRadius - 0.14;
+
+      for (let i = 0; i < visualCount; i++) {
+        const capData = capsules[i];
+        const mesh = createCapsuleMesh(capData.color, capRadius);
+
+        // Layered packing in the lower portion of the sphere
+        const layer = Math.floor(i / 6);
+        const angle = (i * 2.39996) + layer * 0.7; // Golden angle distribution
+        const yNorm = -0.72 + (visualCount === 1 ? 0 : (i / visualCount) * 1.1);
+        const sliceMaxR = Math.sqrt(Math.max(0.05, 1 - yNorm * yNorm)) * maxR;
+        const r = visualCount === 1 ? 0 : sliceMaxR * (0.35 + ((i * 37) % 65) / 100 * 0.62);
+
+        const basePos = new THREE.Vector3(
+          Math.cos(angle) * r,
+          yNorm * maxR,
+          Math.sin(angle) * r
+        );
+
+        mesh.position.copy(basePos);
+        mesh.rotation.set(
+          ((i * 1.3) % Math.PI),
+          ((i * 2.1) % Math.PI),
+          ((i * 0.9) % Math.PI)
+        );
+
+        globeCapsulesGroup.add(mesh);
+        globeCapsuleItems.push({
+          id: capData.id,
+          mesh,
+          basePos,
+          phase: i * 0.85,
+          rotSpeed: new THREE.Vector3(
+            (i % 2 === 0 ? 1 : -1) * (2.5 + (i % 3)),
+            (i % 3 === 0 ? 1 : -1) * (3.0 + (i % 2)),
+            (i % 2 === 0 ? -1 : 1) * 2.2
+          )
+        });
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 11. FLOATING 3D CELEBRATION STARS & CONFETTI AMBIENCE
+    // ---------------------------------------------------------
+    const ambientPartyGroup = new THREE.Group();
+    scene.add(ambientPartyGroup);
+
+    const floatingDecor = [];
+    const decorPalette = ['#FF4D8D', '#FFD166', '#00E5FF', '#9B5DE5', '#FF7B00', '#2EC4B6'];
+
+    for (let i = 0; i < 24; i++) {
+      const isStar = i % 2 === 0;
+      const color = decorPalette[i % decorPalette.length];
+      const mat = createToonMaterial(color);
+      let mesh;
+      if (isStar) {
+        mesh = createStarMesh(0.16 + (i % 3) * 0.05, 0.05, mat);
+      } else {
+        const ribbonGeo = new THREE.TorusGeometry(0.14, 0.035, 8, 20, Math.PI * 1.3);
+        mesh = new THREE.Mesh(ribbonGeo, mat);
+      }
+
+      const angle = (i / 24) * Math.PI * 2;
+      const dist = 3.2 + (i % 4) * 0.95;
+      const yPos = 0.8 + (i % 6) * 0.85;
+
+      mesh.position.set(Math.cos(angle) * dist, yPos, Math.sin(angle) * dist);
+      mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      ambientPartyGroup.add(mesh);
+
+      floatingDecor.push({
+        mesh,
+        baseY: yPos,
+        speed: 0.8 + (i % 5) * 0.25,
+        offset: i * 0.7
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 11B. DAY / NIGHT THEME CONTROLLER
+    // ---------------------------------------------------------
+    const themeToggleBtn = document.getElementById('theme-toggle-btn');
+    const themeIconSun = document.getElementById('theme-icon-sun');
+    const themeIconMoon = document.getElementById('theme-icon-moon');
+
+    function applyTheme(mode, persist = true) {
+      currentTheme = mode === 'night' ? 'night' : 'day';
+      const isNight = currentTheme === 'night';
+
+      document.body.classList.toggle('night-mode', isNight);
+      themeIconSun.classList.toggle('hidden', isNight);
+      themeIconMoon.classList.toggle('hidden', !isNight);
+
+      if (isNight) {
+        scene.fog.color.copy(nightFogColor);
+        scene.fog.density = 0.026;
+        hemiLight.color.setHex(0xc4b5fd);
+        hemiLight.groundColor.setHex(0x1e1b4b);
+        hemiLight.intensity = 0.78;
+        keyLight.color.setHex(0xe0e7ff);
+        keyLight.intensity = 1.15;
+        rimLight.color.setHex(0x00e5ff);
+        rimLight.intensity = 1.45;
+        warmBounceLight.intensity = 1.35;
+        nightTwilightLight.intensity = 1.6;
+        floorDiscMat.color.setHex(0x251f47);
+        floatingDecor.forEach((item) => {
+          item.mesh.material.emissive.copy(item.mesh.material.color);
+          item.mesh.material.emissiveIntensity = 0.45;
+        });
+      } else {
+        scene.fog.color.copy(dayFogColor);
+        scene.fog.density = 0.022;
+        hemiLight.color.setHex(0xffffff);
+        hemiLight.groundColor.setHex(0xffd6e7);
+        hemiLight.intensity = 1.05;
+        keyLight.color.setHex(0xfff8eb);
+        keyLight.intensity = 1.55;
+        rimLight.color.setHex(0x00e5ff);
+        rimLight.intensity = 0.85;
+        warmBounceLight.intensity = 0.9;
+        nightTwilightLight.intensity = 0;
+        floorDiscMat.color.setHex(0xfffdf7);
+        floatingDecor.forEach((item) => {
+          item.mesh.material.emissive.setHex(0x000000);
+          item.mesh.material.emissiveIntensity = 0;
+        });
+      }
+
+      if (persist) {
+        saveThemeToCookie(currentTheme);
+      }
+    }
+
+    themeToggleBtn.addEventListener('click', () => {
+      sfx.playClick(currentTheme === 'day' ? 440 : 680);
+      applyTheme(currentTheme === 'day' ? 'night' : 'day', true);
+    });
+
+    // ---------------------------------------------------------
+    // 12. 3.0-SECOND CHOREOGRAPHED DRAW SEQUENCE
+    // ---------------------------------------------------------
+    let isDrawing = false;
+    let drawElapsed = 0;
+    const DRAW_DURATION = 3.0; // Exact 3 seconds
+    let drawnCapsuleData = null;
+    let activeDrawnMesh = null;
+    let lastClickTick = 0;
+    let lastTumbleTick = 0;
+    let hasTriggeredDropSound = false;
+    let hasPoppedOpen = false;
+    let cameraResetting = false;
+
+    const drawingStatusPill = document.getElementById('drawing-status-pill');
+    const drawProgressFill = document.getElementById('draw-progress-fill');
+
+    function startCapsuleDraw() {
+      if (isDrawing) return;
+      if (capsules.length === 0) {
+        sfx.playClick(260);
+        openSettingsBtn.classList.remove('pulse-attention');
+        void openSettingsBtn.offsetWidth;
+        openSettingsBtn.classList.add('pulse-attention');
+        showToast('Pool is empty! Add capsules in Capsule Lab.');
+        return;
+      }
+
+      // Clean up any previous drawn mesh
+      if (activeDrawnMesh) {
+        scene.remove(activeDrawnMesh);
+        activeDrawnMesh = null;
+      }
+
+      // Pick random capsule from user's configured pool
+      const randIndex = Math.floor(Math.random() * capsules.length);
+      drawnCapsuleData = { ...capsules[randIndex] };
+
+      // Create the 3D capsule that will emerge from the chute
+      activeDrawnMesh = createCapsuleMesh(drawnCapsuleData.color, 0.27);
+      activeDrawnMesh.visible = false;
+      scene.add(activeDrawnMesh);
+
+      // Remove the drawn capsule from the active pool & 3D globe immediately
+      capsules.splice(randIndex, 1);
+      saveCapsules();
+
+      isDrawing = true;
+      cameraResetting = false;
+      drawElapsed = 0;
+      lastClickTick = 0;
+      lastTumbleTick = 0;
+      hasTriggeredDropSound = false;
+      hasPoppedOpen = false;
+
+      controls.enabled = false;
+      drawProgressFill.style.width = '0%';
+      drawingStatusPill.classList.remove('hidden');
+
+      sfx.playClick(640);
+    }
+
+    function updateDrawSequence(dt) {
+      if (!isDrawing) return;
+
+      drawElapsed = Math.min(DRAW_DURATION, drawElapsed + dt);
+      const progress = drawElapsed / DRAW_DURATION;
+
+      // Update minimal progress bar fill only
+      drawProgressFill.style.width = `${progress * 100}%`;
+
+      // -------------------------------------------------------
+      // PHASE 1 (0.0s -> 1.5s): Crank rotates 720°, capsules tumble
+      // -------------------------------------------------------
+      if (drawElapsed <= 1.5) {
+        const p1 = drawElapsed / 1.5;
+        // Smooth ease-in-out 720 degrees (4 * PI)
+        const ease = p1 < 0.5 ? 2 * p1 * p1 : 1 - Math.pow(-2 * p1 + 2, 2) / 2;
+        spinningWheelGroup.rotation.z = -ease * Math.PI * 4;
+
+        // Mechanical click sounds every ~0.18s
+        if (drawElapsed - lastClickTick >= 0.18) {
+          lastClickTick = drawElapsed;
+          sfx.playClick(480 + p1 * 240);
+        }
+
+        // Cheerful tumble chime every ~0.28s
+        if (drawElapsed - lastTumbleTick >= 0.28) {
+          lastTumbleTick = drawElapsed;
+          sfx.playTumblePop(Math.floor(drawElapsed * 10));
+        }
+
+        // Bounce & swirl all capsules inside the globe
+        globeCapsuleItems.forEach((item, idx) => {
+          const bounce = Math.abs(Math.sin(drawElapsed * 12 + item.phase)) * 0.34;
+          const swirlAngle = drawElapsed * 4.5 + idx * 0.2;
+          item.mesh.position.x = item.basePos.x * Math.cos(0.35 * Math.sin(swirlAngle));
+          item.mesh.position.y = Math.min(globeRadius - 0.35, item.basePos.y + bounce);
+          item.mesh.rotation.x += item.rotSpeed.x * dt * 2.2;
+          item.mesh.rotation.y += item.rotSpeed.y * dt * 2.2;
+        });
+      }
+
+      // -------------------------------------------------------
+      // PHASE 2 (1.5s -> 2.3s): Capsule drops down chute & pushes flap
+      // -------------------------------------------------------
+      if (drawElapsed > 1.5 && drawElapsed <= 2.3) {
+        if (!hasTriggeredDropSound) {
+          hasTriggeredDropSound = true;
+          sfx.playDropChute();
+        }
+
+        // Settle capsules inside globe gently
+        globeCapsuleItems.forEach((item) => {
+          item.mesh.position.lerp(item.basePos, 0.18);
+        });
+
+        const p2 = (drawElapsed - 1.5) / 0.8; // 0 to 1
+        activeDrawnMesh.visible = true;
+
+        // Arc out from chute interior (0, 0.5, 1.45) onto catch tray (0, 0.36, 2.08)
+        const startPos = new THREE.Vector3(0, 0.65, 1.38);
+        const endPos = new THREE.Vector3(0, 0.38, 2.08);
+        activeDrawnMesh.position.lerpVectors(startPos, endPos, p2);
+        activeDrawnMesh.position.y += Math.sin(p2 * Math.PI) * 0.16;
+        activeDrawnMesh.rotation.x = p2 * Math.PI * 2.2;
+        activeDrawnMesh.rotation.z = Math.sin(p2 * Math.PI * 2) * 0.25;
+
+        // Swing open the dispenser flap door as capsule pushes through
+        const flapOpen = Math.sin(Math.min(1, p2 * 1.35) * Math.PI) * 1.15;
+        flapPivot.rotation.x = -flapOpen;
+      }
+
+      // -------------------------------------------------------
+      // PHASE 3 (2.3s -> 3.0s): Camera zooms in, capsule wobbles & pops open!
+      // -------------------------------------------------------
+      if (drawElapsed > 2.3) {
+        flapPivot.rotation.x = THREE.MathUtils.lerp(flapPivot.rotation.x, 0, 0.25);
+
+        const p3 = (drawElapsed - 2.3) / 0.7; // 0 to 1
+        activeDrawnMesh.visible = true;
+
+        // Lift slightly above tray for hero inspection
+        const trayPos = new THREE.Vector3(0, 0.38, 2.08);
+        const heroPos = new THREE.Vector3(0, 0.72, 2.35);
+        activeDrawnMesh.position.lerpVectors(trayPos, heroPos, Math.min(1, p3 * 1.4));
+        activeDrawnMesh.rotation.set(0.18, p3 * Math.PI * 1.5, Math.sin(p3 * Math.PI * 6) * (1 - p3) * 0.3);
+
+        // Smooth camera zoom toward the dispensed capsule
+        const zoomCamPos = new THREE.Vector3(0, 1.35, 4.45);
+        const zoomTarget = new THREE.Vector3(0, 0.72, 2.25);
+        camera.position.lerp(zoomCamPos, 0.14);
+        controls.target.lerp(zoomTarget, 0.14);
+        camera.lookAt(controls.target);
+
+        // Pop the capsule halves open at p3 >= 0.55
+        if (p3 >= 0.55) {
+          const openAmt = (p3 - 0.55) / 0.45;
+          const topHalf = activeDrawnMesh.getObjectByName('topHalf');
+          const botHalf = activeDrawnMesh.getObjectByName('botHalf');
+          const seamRing = activeDrawnMesh.getObjectByName('seamRing');
+          if (topHalf && botHalf) {
+            topHalf.position.y = openAmt * 0.26;
+            topHalf.rotation.z = openAmt * 0.35;
+            botHalf.position.y = -openAmt * 0.12;
+          }
+          if (seamRing) {
+            seamRing.scale.setScalar(1 + openAmt * 0.35);
+          }
+
+          if (!hasPoppedOpen) {
+            hasPoppedOpen = true;
+            sfx.playCelebrationFanfare();
+            triggerCelebrationConfetti(drawnCapsuleData.color);
+          }
+        }
+      }
+
+      // -------------------------------------------------------
+      // COMPLETE AT 3.0s: Show Reward Popup Modal
+      // -------------------------------------------------------
+      if (drawElapsed >= DRAW_DURATION) {
+        isDrawing = false;
+        drawingStatusPill.classList.add('hidden');
+        openRewardModal(drawnCapsuleData);
+      }
+    }
+
+    function triggerCelebrationConfetti(capsuleHex) {
+      if (typeof confetti !== 'function') return;
+      const palette = [capsuleHex, '#FF4D8D', '#FFD166', '#00E5FF', '#9B5DE5'];
+      confetti({
+        particleCount: 95,
+        spread: 80,
+        origin: { y: 0.62 },
+        colors: palette
+      });
+      setTimeout(() => {
+        confetti({
+          particleCount: 55,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0.15, y: 0.65 },
+          colors: palette
+        });
+        confetti({
+          particleCount: 55,
+          angle: 120,
+          spread: 55,
+          origin: { x: 0.85, y: 0.65 },
+          colors: palette
+        });
+      }, 180);
+    }
+
+    // ---------------------------------------------------------
+    // 13. WHEEL DRAG / CLICK INTERACTION (RAYCASTING)
+    // ---------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let isDraggingWheel = false;
+    let wheelDragStartAngle = 0;
+    let wheelAccumulatedAngle = 0;
+
+    function updatePointerCoords(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function getWheelScreenCenter() {
+      const worldPos = new THREE.Vector3();
+      spinningWheelGroup.getWorldPosition(worldPos);
+      worldPos.project(camera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        x: (worldPos.x * 0.5 + 0.5) * rect.width + rect.left,
+        y: (-worldPos.y * 0.5 + 0.5) * rect.height + rect.top
+      };
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (isDrawing) return;
+      updatePointerCoords(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(wheelHitCollider, false);
+
+      if (hits.length > 0) {
+        isDraggingWheel = true;
+        controls.enabled = false;
+        const center = getWheelScreenCenter();
+        wheelDragStartAngle = Math.atan2(e.clientY - center.y, e.clientX - center.x);
+        wheelAccumulatedAngle = 0;
+        renderer.domElement.style.cursor = 'grabbing';
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDraggingWheel) {
+        // Hover cursor cue over wheel
+        if (!isDrawing) {
+          updatePointerCoords(e.clientX, e.clientY);
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObject(wheelHitCollider, false);
+          renderer.domElement.style.cursor = hits.length > 0 ? 'grab' : 'auto';
+        }
+        return;
+      }
+
+      const center = getWheelScreenCenter();
+      const currentAngle = Math.atan2(e.clientY - center.y, e.clientX - center.x);
+      let delta = currentAngle - wheelDragStartAngle;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+
+      wheelDragStartAngle = currentAngle;
+      wheelAccumulatedAngle += Math.abs(delta);
+      spinningWheelGroup.rotation.z -= delta;
+
+      // Once rotated past ~30 degrees, trigger the full 3-second draw!
+      if (wheelAccumulatedAngle > 0.52) {
+        isDraggingWheel = false;
+        renderer.domElement.style.cursor = 'auto';
+        startCapsuleDraw();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isDraggingWheel) {
+        isDraggingWheel = false;
+        renderer.domElement.style.cursor = 'auto';
+        // If user tapped/clicked the wheel without dragging far, still start draw!
+        if (wheelAccumulatedAngle <= 0.52 && !isDrawing) {
+          startCapsuleDraw();
+        }
+      }
+    });
+
+    // Allow scrolling over the 3D spinning wheel to trigger capsule draw
+    renderer.domElement.addEventListener('wheel', (e) => {
+      if (isDrawing) return;
+      updatePointerCoords(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(wheelHitCollider, false);
+      if (hits.length > 0) {
+        e.preventDefault();
+        startCapsuleDraw();
+      }
+    }, { passive: false });
+
+    // ---------------------------------------------------------
+    // 14. REWARD POPUP WINDOW LOGIC (Minimal: Capsule, Message, Spin Again)
+    // ---------------------------------------------------------
+    const rewardModal = document.getElementById('reward-modal');
+    const rewardIllustration = document.getElementById('reward-capsule-illustration');
+    const rewardMessageText = document.getElementById('reward-message-text');
+    const collectRewardBtn = document.getElementById('collect-reward-btn');
+
+    function buildOpenedCapsuleSVG(hexColor) {
+      return `
+        <svg viewBox="0 0 160 160" class="w-full h-full drop-shadow-md" aria-hidden="true">
+          <!-- Sparkle Rays -->
+          <g stroke="#FFD166" stroke-width="4" stroke-linecap="round">
+            <line x1="80" y1="10" x2="80" y2="24" />
+            <line x1="32" y1="28" x2="42" y2="38" />
+            <line x1="128" y1="28" x2="118" y2="38" />
+            <line x1="20" y1="74" x2="34" y2="74" />
+            <line x1="140" y1="74" x2="126" y2="74" />
+          </g>
+          <!-- Glowing Star Prize Popping Out -->
+          <polygon points="80,32 88,52 110,54 93,68 98,89 80,77 62,89 67,68 50,54 72,52"
+                   fill="#FFD166" stroke="#231942" stroke-width="3.5" stroke-linejoin="round" />
+          <!-- Top Clear Dome Tilted Open -->
+          <g transform="translate(46, 26) rotate(-24 34 34)">
+            <path d="M 8 44 A 34 34 0 0 1 76 44 Z" fill="#E0F7FA" fill-opacity="0.88" stroke="#231942" stroke-width="4" />
+            <path d="M 18 32 A 22 22 0 0 1 36 18" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" />
+          </g>
+          <!-- Bottom Colored Capsule Half -->
+          <g transform="translate(38, 86)">
+            <path d="M 4 6 L 80 6 A 38 38 0 0 1 4 6 Z" fill="${hexColor}" stroke="#231942" stroke-width="4" />
+            <rect x="2" y="0" width="80" height="10" rx="5" fill="#FFFDF7" stroke="#231942" stroke-width="3.5" />
+            <path d="M 16 20 A 24 24 0 0 0 34 33" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="4" stroke-linecap="round" />
+          </g>
+        </svg>
+      `;
+    }
+
+    function openRewardModal(capData) {
+      rewardIllustration.innerHTML = buildOpenedCapsuleSVG(capData.color);
+      rewardMessageText.textContent = capData.message;
+      rewardModal.classList.remove('hidden');
+      rewardModal.classList.add('flex');
+    }
+
+    collectRewardBtn.addEventListener('click', () => {
+      sfx.playClick(700);
+      rewardModal.classList.add('hidden');
+      rewardModal.classList.remove('flex');
+
+      if (activeDrawnMesh) {
+        scene.remove(activeDrawnMesh);
+        activeDrawnMesh = null;
+      }
+
+      controls.enabled = true;
+      cameraResetting = true;
+    });
+
+    // ---------------------------------------------------------
+    // 15. LIQUID METAL SETTINGS MENU (ADD / BULK ADD / EDIT / DELETE)
+    // ---------------------------------------------------------
+    const settingsModal = document.getElementById('settings-modal');
+    const openSettingsBtn = document.getElementById('open-settings-btn');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const doneSettingsBtn = document.getElementById('done-settings-btn');
+    const colorSwatchGrid = document.getElementById('color-swatch-grid');
+    const selectedColorLabel = document.getElementById('selected-color-label');
+    const capsuleMessageInput = document.getElementById('capsule-message-input');
+    const saveCapsuleBtn = document.getElementById('save-capsule-btn');
+    const cancelEditBtn = document.getElementById('cancel-edit-btn');
+    const formModeTitle = document.getElementById('form-mode-title');
+    const bulkColorLegend = document.getElementById('bulk-color-legend');
+    const bulkCapsuleInput = document.getElementById('bulk-capsule-input');
+    const bulkAddBtn = document.getElementById('bulk-add-btn');
+    const bulkFeedbackText = document.getElementById('bulk-feedback-text');
+    const capsuleListContainer = document.getElementById('capsule-list-container');
+    const capsuleCountLabel = document.getElementById('capsule-count-label');
+    const resetDefaultsBtn = document.getElementById('reset-defaults-btn');
+
+    function renderBulkColorLegend() {
+      bulkColorLegend.innerHTML = '';
+      PARTY_COLORS.forEach((col, idx) => {
+        const badge = document.createElement('div');
+        badge.title = `${idx + 1}: ${col.name}`;
+        badge.className = 'flex items-center justify-center gap-1 px-1.5 py-1 rounded-full bg-white/85 border border-slate-400 shadow-xs text-xs font-bold text-slate-900';
+        badge.innerHTML = `
+          <span class="w-3.5 h-3.5 rounded-full border border-slate-800 shrink-0" style="background:${col.hex};"></span>
+          <span>${idx + 1}</span>
+        `;
+        bulkColorLegend.appendChild(badge);
+      });
+    }
+
+    function parseBulkPairs(rawText) {
+      // Split by comma or newline, trim whitespace, drop trailing empty entry
+      const tokens = rawText
+        .split(/[,\n]+/)
+        .map(t => t.trim())
+        .filter((t, idx, arr) => !(t === '' && idx === arr.length - 1));
+
+      if (tokens.length === 0) {
+        return { error: 'Enter pairs like: message one, 1, message two, 5' };
+      }
+      if (tokens.length % 2 !== 0) {
+        return { error: 'Incomplete pair: each message needs a color index (1–10).' };
+      }
+
+      const parsedItems = [];
+      for (let i = 0; i < tokens.length; i += 2) {
+        const msg = tokens[i];
+        const idxStr = tokens[i + 1];
+
+        if (!msg) {
+          return { error: `Pair #${i / 2 + 1} is missing a capsule message.` };
+        }
+
+        const colorIndex = Number(idxStr);
+        if (!Number.isInteger(colorIndex) || colorIndex < 1 || colorIndex > 10) {
+          return { error: `Invalid color index "${idxStr}" for "${msg}". Use 1–10.` };
+        }
+
+        const chosenColor = PARTY_COLORS[colorIndex - 1].hex;
+        parsedItems.push({
+          id: 'cap-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 6),
+          color: chosenColor,
+          message: msg.slice(0, 120)
+        });
+      }
+
+      return { items: parsedItems };
+    }
+
+    bulkAddBtn.addEventListener('click', () => {
+      bulkFeedbackText.textContent = '';
+      const result = parseBulkPairs(bulkCapsuleInput.value);
+
+      if (result.error) {
+        sfx.playClick(300);
+        bulkFeedbackText.textContent = result.error;
+        return;
+      }
+
+      sfx.playClick(720);
+      // Prepend newly bulk-added capsules so they appear at the top of the pool
+      capsules = [...result.items, ...capsules];
+      bulkCapsuleInput.value = '';
+      saveCapsules();
+      renderCapsuleList();
+      showToast(`Added ${result.items.length} capsule${result.items.length === 1 ? '' : 's'}!`);
+    });
+
+    function updateCapsuleCounterUI() {
+      const count = capsules.length;
+      capsuleCountLabel.textContent = count === 0 ? 'Pool Empty' : `${count} Capsule${count === 1 ? '' : 's'} Ready`;
+    }
+
+    function renderColorSwatches() {
+      colorSwatchGrid.innerHTML = '';
+      PARTY_COLORS.forEach((col) => {
+        const isSelected = col.hex.toLowerCase() === selectedSwatchColor.toLowerCase();
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = col.name;
+        btn.setAttribute('aria-label', col.name);
+        btn.className = `w-9 h-9 sm:w-10 sm:h-10 rounded-full cursor-pointer transition-transform flex items-center justify-center border-2 ${
+          isSelected
+            ? 'scale-115 border-slate-950 ring-2 ring-white shadow-md'
+            : 'border-white/90 hover:scale-105 shadow-sm'
+        }`;
+        btn.style.background = `radial-gradient(circle at 32% 30%, #ffffff 0%, ${col.hex} 38%, ${col.hex} 100%)`;
+
+        if (isSelected) {
+          btn.innerHTML = `<span class="text-white font-bold text-sm drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">✓</span>`;
+          selectedColorLabel.textContent = col.name;
+        }
+
+        btn.addEventListener('click', () => {
+          sfx.playClick(580);
+          selectedSwatchColor = col.hex;
+          renderColorSwatches();
+        });
+
+        colorSwatchGrid.appendChild(btn);
+      });
+    }
+
+    function resetFormToAddMode() {
+      editingCapsuleId = null;
+      formModeTitle.innerHTML = '<span>Add New Capsule</span>';
+      saveCapsuleBtn.textContent = 'Add New Capsule';
+      cancelEditBtn.classList.add('hidden');
+      capsuleMessageInput.value = '';
+    }
+
+    function renderCapsuleList() {
+      capsuleListContainer.innerHTML = '';
+
+      if (capsules.length === 0) {
+        capsuleListContainer.innerHTML = `
+          <div class="text-center py-6 text-slate-700 text-lg">
+            Pool is empty! Add a capsule above or click Reset Pool.
+          </div>
+        `;
+        return;
+      }
+
+      capsules.forEach((cap) => {
+        const row = document.createElement('div');
+        row.className = 'liquid-metal-card px-3.5 py-2.5 flex items-center justify-between gap-3';
+
+        const colorName = getColorName(cap.color);
+
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <div class="w-9 h-9 rounded-full shrink-0 border-2 border-slate-800 shadow-inner relative overflow-hidden"
+                 style="background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.55) 48%, ${cap.color} 50%, ${cap.color} 100%);">
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-base sm:text-lg font-bold text-slate-900 truncate">${escapeHTML(cap.message)}</p>
+              <p class="text-xs text-slate-600 font-semibold">${colorName}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-action="edit" class="liquid-metal-btn px-3 py-1.5 rounded-xl text-sm font-bold text-slate-900 cursor-pointer" title="Edit Capsule">
+              ✏️ Edit
+            </button>
+            <button type="button" data-action="delete" class="liquid-metal-btn px-3 py-1.5 rounded-xl text-sm font-bold text-rose-700 cursor-pointer" title="Delete Capsule">
+              🗑️
+            </button>
+          </div>
+        `;
+
+        row.querySelector('[data-action="edit"]').addEventListener('click', () => {
+          sfx.playClick(620);
+          editingCapsuleId = cap.id;
+          selectedSwatchColor = cap.color;
+          capsuleMessageInput.value = cap.message;
+          formModeTitle.innerHTML = '<span>✏️ Edit Party Capsule</span>';
+          saveCapsuleBtn.textContent = 'Save Changes ✓';
+          cancelEditBtn.classList.remove('hidden');
+          renderColorSwatches();
+          capsuleMessageInput.focus();
+        });
+
+        row.querySelector('[data-action="delete"]').addEventListener('click', () => {
+          sfx.playClick(400);
+          capsules = capsules.filter(item => item.id !== cap.id);
+          if (editingCapsuleId === cap.id) {
+            resetFormToAddMode();
+          }
+          saveCapsules();
+          renderCapsuleList();
+          showToast('Capsule removed from globe');
+        });
+
+        capsuleListContainer.appendChild(row);
+      });
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    saveCapsuleBtn.addEventListener('click', () => {
+      const trimmed = capsuleMessageInput.value.trim();
+      if (!trimmed) {
+        showToast('Please write a message for the capsule!');
+        capsuleMessageInput.focus();
+        return;
+      }
+
+      sfx.playClick(680);
+
+      if (editingCapsuleId) {
+        const target = capsules.find(c => c.id === editingCapsuleId);
+        if (target) {
+          target.color = selectedSwatchColor;
+          target.message = trimmed;
+        }
+        resetFormToAddMode();
+        showToast('Capsule updated!');
+      } else {
+        capsules.unshift({
+          id: 'cap-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          color: selectedSwatchColor,
+          message: trimmed
+        });
+        capsuleMessageInput.value = '';
+        showToast('New capsule added to machine!');
+      }
+
+      saveCapsules();
+      renderCapsuleList();
+    });
+
+    capsuleMessageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveCapsuleBtn.click();
+      }
+    });
+
+    cancelEditBtn.addEventListener('click', () => {
+      sfx.playClick(460);
+      resetFormToAddMode();
+    });
+
+    resetDefaultsBtn.addEventListener('click', () => {
+      sfx.playClick(540);
+      capsules = DEFAULT_CAPSULES.map(c => ({ ...c }));
+      resetFormToAddMode();
+      saveCapsules();
+      renderCapsuleList();
+      showToast('Pool restored!');
+    });
+
+    function openSettingsModal() {
+      if (isDrawing) return;
+      sfx.playClick(600);
+      resetFormToAddMode();
+      bulkFeedbackText.textContent = '';
+      renderColorSwatches();
+      renderBulkColorLegend();
+      renderCapsuleList();
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      sfx.playClick(500);
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    }
+
+    openSettingsBtn.addEventListener('click', openSettingsModal);
+    closeSettingsBtn.addEventListener('click', closeSettingsModal);
+    doneSettingsBtn.addEventListener('click', closeSettingsModal);
+
+    // Sound Mute Toggle
+    const soundToggleBtn = document.getElementById('sound-toggle-btn');
+    const soundIconOn = document.getElementById('sound-icon-on');
+    const soundIconOff = document.getElementById('sound-icon-off');
+
+    soundToggleBtn.addEventListener('click', () => {
+      sfx.muted = !sfx.muted;
+      soundIconOn.classList.toggle('hidden', sfx.muted);
+      soundIconOff.classList.toggle('hidden', !sfx.muted);
+      if (!sfx.muted) sfx.playClick(660);
+      showToast(sfx.muted ? 'Sound effects muted' : 'Party sound effects on!');
+    });
+
+    // ---------------------------------------------------------
+    // 16. MAIN RENDER & ANIMATION LOOP
+    // ---------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Rotate top crown star gently
+      crownStar.rotation.y = elapsed * 1.4;
+      crownStar.position.y = lidY + 0.86 + Math.sin(elapsed * 2.5) * 0.04;
+
+      // Bobbing ambient party stars & streamers
+      floatingDecor.forEach((item) => {
+        item.mesh.position.y = item.baseY + Math.sin(elapsed * item.speed + item.offset) * 0.22;
+        item.mesh.rotation.y += dt * 0.65;
+        item.mesh.rotation.x += dt * 0.35;
+      });
+
+      // Run 3.0s draw sequence if active
+      if (isDrawing) {
+        updateDrawSequence(dt);
+      } else if (cameraResetting) {
+        camera.position.lerp(DEFAULT_CAM_POS, 0.08);
+        controls.target.lerp(DEFAULT_CAM_TARGET, 0.08);
+        if (camera.position.distanceTo(DEFAULT_CAM_POS) < 0.05) {
+          camera.position.copy(DEFAULT_CAM_POS);
+          controls.target.copy(DEFAULT_CAM_TARGET);
+          cameraResetting = false;
+        }
+        controls.update();
+      } else {
+        controls.update();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Responsive Window Resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // Initialize App on Load
+    window.addEventListener('load', () => {
+      applyTheme(currentTheme, false);
+      updateCapsuleCounterUI();
+      rebuildGlobeCapsules();
+      renderColorSwatches();
+      renderBulkColorLegend();
+      animate();
+    });
+  </script>
+</body>
+</html>
